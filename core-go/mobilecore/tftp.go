@@ -9,7 +9,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"time"
 
 	tftp "github.com/pin/tftp/v3"
 )
@@ -35,12 +34,6 @@ func newTFTPService(ctx context.Context, conn net.PacketConn, cfg config, sink *
 		semaphore: make(chan struct{}, cfg.MaxTransfers),
 	}
 	service.server = tftp.NewServer(service.readHandler, nil)
-	service.server.SetTimeout(time.Second)
-	// Four total attempts stay within the caller's five-second stop deadline.
-	service.server.SetRetries(3)
-	service.server.SetBackoff(func(attempt int) time.Duration {
-		return time.Duration(1<<attempt) * 100 * time.Millisecond
-	})
 	service.server.SetBlockSize(tftpMaxBlockSize)
 	service.server.SetHook(tftpEventHook{ctx: ctx, sink: sink})
 	return service

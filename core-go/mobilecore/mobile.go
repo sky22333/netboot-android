@@ -43,7 +43,8 @@ func Stop() error {
 	if srv == nil {
 		return nil
 	}
-	return srv.stop(5 * time.Second)
+	// The TFTP library's default retry cycle can take almost 35 seconds.
+	return srv.stop(40 * time.Second)
 }
 
 func StatusJSON() string {

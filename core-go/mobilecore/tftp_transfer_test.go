@@ -117,7 +117,12 @@ func writeTFTPRequest(t *testing.T, client net.PacketConn, destination net.Addr,
 
 func readTFTPPacket(t *testing.T, client net.PacketConn) ([]byte, net.Addr) {
 	t.Helper()
-	if err := client.SetReadDeadline(time.Now().Add(2 * time.Second)); err != nil {
+	return readTFTPPacketWithin(t, client, 2*time.Second)
+}
+
+func readTFTPPacketWithin(t *testing.T, client net.PacketConn, timeout time.Duration) ([]byte, net.Addr) {
+	t.Helper()
+	if err := client.SetReadDeadline(time.Now().Add(timeout)); err != nil {
 		t.Fatal(err)
 	}
 	buffer := make([]byte, 2048)
@@ -210,6 +215,61 @@ func TestTFTPUEFISizeProbeRetransmissionAndDownload(t *testing.T) {
 	completed := server.events.wait(t, "file_served")
 	if completed.Arguments["datagramsSent"] == "0" || completed.Arguments["datagramsAcked"] == "0" {
 		t.Fatalf("missing transfer diagnostics: %+v", completed)
+	}
+}
+
+func TestTFTPUEFIDelayedOptionResponses(t *testing.T) {
+	server := startTFTPTestServer(t, config{IPXEScript: "#!ipxe\necho delayed\n"})
+	// Reset the fast test timing to the production defaults. The affected UEFI
+	// firmware responded after the previous 4.7-second total retry budget.
+	server.service.server.SetTimeout(0)
+	server.service.server.SetRetries(0)
+	server.service.server.SetBackoff(nil)
+
+	for _, sizeQuery := range []bool{true, false} {
+		name := "download"
+		if sizeQuery {
+			name = "size_query"
+		}
+		t.Run(name, func(t *testing.T) {
+			client := newTFTPRawClient(t)
+			options := map[string]string{"blksize": "1468", "windowsize": "4"}
+			if sizeQuery {
+				options["tsize"] = "0"
+			}
+			writeTFTPRequest(t, client, server.addr, 1, "boot.ipxe", options)
+			oack, endpoint := readTFTPPacket(t, client)
+			if len(oack) < 2 || oack[1] != 6 {
+				t.Fatalf("expected initial OACK: %v", oack)
+			}
+
+			// Do not answer until the default five-second timeout expires. The
+			// previous configuration instead sent a fatal ERROR after 4.7 seconds.
+			retry, retryEndpoint := readTFTPPacketWithin(t, client, 8*time.Second)
+			if len(retry) < 2 || retry[1] != 6 || !bytes.Equal(oack, retry) || retryEndpoint.String() != endpoint.String() {
+				t.Fatalf("OACK was not preserved for the delayed response: %v", retry)
+			}
+
+			if sizeQuery {
+				peerError := append([]byte{0, 5, 0, 8}, []byte("User aborted the transfer\x00")...)
+				if _, err := client.WriteTo(peerError, endpoint); err != nil {
+					t.Fatal(err)
+				}
+				queryEvent := server.events.wait(t, "transfer_peer_stopped")
+				if queryEvent.Level != "info" || queryEvent.Arguments["reason"] != "size_query" {
+					t.Fatalf("delayed UEFI size query failed: %+v", queryEvent)
+				}
+				return
+			}
+
+			writeTFTPAck(t, client, endpoint, 0)
+			data, _ := readTFTPPacket(t, client)
+			if len(data) < 4 || data[1] != 3 || binary.BigEndian.Uint16(data[2:4]) != 1 {
+				t.Fatalf("delayed ACK0 did not start the download: %v", data)
+			}
+			writeTFTPAck(t, client, endpoint, 1)
+			server.events.wait(t, "file_served")
+		})
 	}
 }
 

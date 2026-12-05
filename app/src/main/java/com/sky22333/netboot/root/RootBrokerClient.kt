@@ -71,7 +71,8 @@ class RootBrokerClient @Inject constructor(@ApplicationContext private val conte
 
     suspend fun startNetwork(configJson: String): String = request(BrokerOperation.StartNetwork, configJson).payload
 
-    suspend fun stopNetwork(): String = request(BrokerOperation.StopNetwork).payload
+    suspend fun stopNetwork(): String =
+        request(BrokerOperation.StopNetwork, timeoutMillis = StopNetworkTimeoutMillis).payload
 
     suspend fun attachIso(file: File, cdrom: Boolean) {
         request(BrokerOperation.AttachReadOnlyIso, json.encodeToString(AttachIsoRequest(file.canonicalPath, cdrom)))
@@ -90,7 +91,11 @@ class RootBrokerClient @Inject constructor(@ApplicationContext private val conte
         }
     }
 
-    private suspend fun request(operation: String, payload: String = ""): BrokerMessage = withContext(Dispatchers.IO) {
+    private suspend fun request(
+        operation: String,
+        payload: String = "",
+        timeoutMillis: Long = RequestTimeoutMillis,
+    ): BrokerMessage = withContext(Dispatchers.IO) {
         ensureConnected()
         val id = nextId.getAndIncrement()
         val result = CompletableDeferred<BrokerMessage>()
@@ -104,7 +109,7 @@ class RootBrokerClient @Inject constructor(@ApplicationContext private val conte
                 stream.write(bytes)
                 stream.flush()
             }
-            val message = withTimeout(RequestTimeoutMillis) { result.await() }
+            val message = withTimeout(timeoutMillis) { result.await() }
             if (!message.ok) throw BrokerException(message.errorCode ?: "broker_failure")
             message
         } finally {
@@ -205,6 +210,7 @@ class RootBrokerClient @Inject constructor(@ApplicationContext private val conte
     companion object {
         private const val MaxMessageBytes = 1024 * 1024
         private const val RequestTimeoutMillis = 20_000L
+        private const val StopNetworkTimeoutMillis = 45_000L
         private const val LogTag = "NetBootRoot"
         private val random = SecureRandom()
 
