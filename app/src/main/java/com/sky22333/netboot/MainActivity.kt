@@ -243,7 +243,7 @@ private fun MainShell(viewModel: MainViewModel) {
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Row(Modifier.fillMaxSize()) {
-            if (wide) NavigationRail {
+            if (wide) NavigationRail(modifier = Modifier.padding(padding)) {
                 titles.forEachIndexed { index, title ->
                     NavigationRailItem(selected == index, { selected = index }, icons[index], stringResource(title))
                 }
@@ -462,7 +462,7 @@ private fun ImagesScreen(viewModel: MainViewModel, padding: PaddingValues) {
     val driverImport by viewModel.driverImport.collectAsStateWithLifecycle()
     var driverAssetId by rememberSaveable { mutableStateOf<String?>(null) }
     var driverPickerAssetId by rememberSaveable { mutableStateOf<String?>(null) }
-    val driverZipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val driverFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val id = driverPickerAssetId
         if (uri != null && id != null) viewModel.changeDrivers(id, uri)
         driverPickerAssetId = null
@@ -598,7 +598,7 @@ private fun ImagesScreen(viewModel: MainViewModel, padding: PaddingValues) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         CompactIconButton(Icons.Outlined.Add, stringResource(R.string.usb_drivers_zip), {
                             driverPickerAssetId = asset.id
-                            driverZipLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                            driverFileLauncher.launch(arrayOf("*/*"))
                         }, enabled = driverImport == null && !runtime.busy && !runtime.usbPreparing && !runtime.usbAttached)
                         CompactIconButton(Icons.Outlined.FolderOpen, stringResource(R.string.usb_drivers_folder), {
                             driverPickerAssetId = asset.id
@@ -1315,7 +1315,6 @@ private fun usbHostConnectedText(hostConnected: Boolean): String =
 
 private fun messageResource(code: String): Int = when (code) {
     "drivers_saved" -> R.string.drivers_saved
-    "drivers_no_inf" -> R.string.drivers_no_inf
     "drivers_invalid" -> R.string.drivers_invalid
     "drivers_missing" -> R.string.drivers_missing
     "drivers_unsupported_image", "media_udf_unreadable", "media_windows_layout" -> R.string.drivers_unsupported_image

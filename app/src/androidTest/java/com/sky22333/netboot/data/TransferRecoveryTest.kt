@@ -11,8 +11,6 @@ import com.sky22333.netboot.download.DownloadRepository
 import java.io.File
 import java.io.IOException
 import java.util.UUID
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.async
@@ -65,31 +63,23 @@ class TransferRecoveryTest {
     @Test
     fun driverReplacementCancellationRecoveryAndRemovalPreserveSelection() = runBlocking {
         val id = images.import(Uri.fromFile(source))
-        val zip = File(directory, "drivers.zip")
-        fun packageWith(content: String) {
-            ZipOutputStream(zip.outputStream()).use {
-                it.putNextEntry(ZipEntry("Storage/driver.inf"))
-                it.write(content.toByteArray())
-                it.closeEntry()
-            }
-        }
-        packageWith("original")
-        drivers.replace(requireNotNull(database.isoDao().find(id)), Uri.fromFile(zip)) {}
+        val payload = File(directory, "setup.exe")
+        payload.writeText("original")
+        drivers.replace(requireNotNull(database.isoDao().find(id)), Uri.fromFile(payload)) {}
         val selected = requireNotNull(database.isoDao().find(id))
         assertEquals("original", drivers.files(selected).single().readText())
-        packageWith("replacement")
+        payload.writeText("replacement")
         val job = launch {
             val coroutine = currentCoroutineContext()
-            drivers.replace(selected, Uri.fromFile(zip)) { coroutine.cancel() }
+            drivers.replace(selected, Uri.fromFile(payload)) { coroutine.cancel() }
         }
         job.join()
         assertTrue(job.isCancelled)
         assertEquals(selected.driverHash, database.isoDao().find(id)?.driverHash)
         assertEquals("original", drivers.files(selected).single().readText())
-        zip.writeText("not a ZIP")
         try {
-            drivers.replace(selected, Uri.fromFile(zip)) {}
-            fail("Invalid replacement accepted")
+            drivers.replace(selected, Uri.fromFile(File(directory, "missing"))) {}
+            fail("Unavailable replacement accepted")
         } catch (_: IOException) {
             assertEquals(selected.driverHash, database.isoDao().find(id)?.driverHash)
             assertEquals("original", drivers.files(selected).single().readText())

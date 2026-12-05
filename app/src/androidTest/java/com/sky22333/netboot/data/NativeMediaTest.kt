@@ -93,8 +93,8 @@ class NativeMediaTest {
         }
         FatReader(image).use { disk ->
             assertEquals("test fixture: setup.exe", disk.read("SETUP.EXE").decodeToString())
-            drivers.forEach { assertArrayEquals(it.readBytes(), disk.read("\$WinPEDriver\$/Storage Controller/${it.name}")) }
-            assertThrows(IOException::class.java) { disk.read("Drivers") }
+            drivers.forEach { assertArrayEquals(it.readBytes(), disk.read("NetBoot/Storage Controller/${it.name}")) }
+            assertThrows(IOException::class.java) { disk.read("\$WinPEDriver\$") }
         }
         assertEquals(sourceHash, IsoRepository.sha256(iso))
     }

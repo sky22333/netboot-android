@@ -65,7 +65,7 @@ class DriverRepository @Inject constructor(
             val source = if (isTree) DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri)) else uri
             val name = resolver.query(source, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                 if (it.moveToFirst()) it.getString(0) else null
-            } ?: "Drivers"
+            } ?: "Files"
             if (isTree) {
                 suspend fun copyDirectory(parent: Uri, prefix: String, depth: Int) {
                     if (depth > 32) throw IOException("drivers_invalid")
@@ -83,7 +83,7 @@ class DriverRepository @Inject constructor(
                 }
                 copyDirectory(source, "", 0)
             } else {
-                resolver.openInputStream(uri)?.use(files::unzip) ?: throw IOException("source_unavailable")
+                resolver.openInputStream(uri)?.use { files.add(name, it) } ?: throw IOException("source_unavailable")
             }
             val hash = files.finish()
             coroutine.ensureActive()

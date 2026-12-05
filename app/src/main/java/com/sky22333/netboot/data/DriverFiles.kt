@@ -5,9 +5,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.Locale
-import java.util.zip.ZipInputStream
 
-/** Preserves INF-relative paths; rejects names that collide on the FAT destination. */
+/** Streams user-selected files while preserving paths and rejecting FAT name collisions. */
 internal class DriverFiles(private val root: File, private val checkCancelled: () -> Unit, private val progress: (Long) -> Unit) {
     private val hashes = sortedMapOf<String, String>()
     private val paths = mutableMapOf<String, Boolean>()
@@ -48,17 +47,8 @@ internal class DriverFiles(private val root: File, private val checkCancelled: (
         hashes[relative] = digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    fun unzip(input: InputStream) = ZipInputStream(input.buffered()).use { zip ->
-        while (true) {
-            checkCancelled()
-            val entry = zip.nextEntry ?: break
-            if (!entry.isDirectory) add(entry.name, zip)
-            zip.closeEntry()
-        }
-    }
-
     fun finish(): String {
-        if (hashes.keys.none { it.endsWith(".inf", ignoreCase = true) }) throw IOException("drivers_no_inf")
+        if (hashes.isEmpty()) throw IOException("empty_source")
         val digest = MessageDigest.getInstance("SHA-256")
         hashes.forEach { (path, hash) -> digest.update("$path\u0000$hash\n".toByteArray(Charsets.UTF_8)) }
         return digest.digest().joinToString("") { "%02x".format(it) }

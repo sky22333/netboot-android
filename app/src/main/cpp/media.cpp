@@ -24,7 +24,7 @@ extern "C" {
 namespace {
 constexpr uint64_t FatLimit = 0xffffffffULL;
 constexpr size_t BufferSize = 256 * 1024;
-const std::string DriverDirectory = "/$WinPEDriver$";
+const std::string DriverDirectory = "/NetBoot";
 std::mutex buildMutex; // FatFs volume registration is global; one preparation at a time.
 int diskFd = -1;
 uint64_t diskBytes = 0;

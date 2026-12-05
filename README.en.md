@@ -28,10 +28,10 @@ The default menu requires internet access to download installation resources. IS
 
 Do not switch USB modes while USB boot is active. File transfer and USB debugging may temporarily disconnect. Compatibility depends on the image, computer firmware, and phone drivers.
 
-### Optional: include Windows drivers
+### Optional: include offline files
 
-Use the image's **Include drivers** icon to select a ZIP or folder containing a complete INF driver package and add it to the Windows/WinPE USB media, without requiring the computer to be online.
-Windows Setup can discover the drivers automatically, or you can browse the `$WinPEDriver$` folder through **Load driver**; standalone WinPE requires manual loading.
+Use the image's **Include files** icon to select any file or folder and add drivers, installers, or other offline files to the Windows/WinPE USB media.
+Files are copied without type or directory-structure checks into the media's `NetBoot` folder, where they can be used manually during installation or maintenance.
 
 ## Preview
 
