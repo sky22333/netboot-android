@@ -18,6 +18,7 @@ type server struct {
 	wg        sync.WaitGroup
 	http      *http.Server
 	httpLn    net.Listener
+	tftp      *tftpService
 	udp       []net.PacketConn
 	leases    *leasePool
 }
@@ -41,11 +42,11 @@ func (s *server) start() error {
 		cancel()
 		return fmt.Errorf("listen TFTP: %w", err)
 	}
-	s.udp = append(s.udp, tftpConn)
 	dhcpPorts := []string{"67", "4011"}
 	for _, port := range dhcpPorts {
 		conn, listenErr := listenDHCPInterface(s.cfg.ListenIP, port)
 		if listenErr != nil {
+			_ = tftpConn.Close()
 			s.closeListeners()
 			cancel()
 			return fmt.Errorf("listen DHCP port %s: %w", port, listenErr)
@@ -55,6 +56,7 @@ func (s *server) start() error {
 
 	s.startedAt = time.Now()
 	s.http = newHTTPServer(s.cfg, s.sink)
+	s.tftp = newTFTPService(ctx, tftpConn, s.cfg, s.sink)
 	s.http.ConnState = s.httpConnectionState
 	s.wg.Add(1)
 	go func() {
@@ -66,9 +68,11 @@ func (s *server) start() error {
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
-		serveTFTP(ctx, tftpConn, s.cfg, s.sink)
+		if serveErr := s.tftp.Serve(); serveErr != nil && ctx.Err() == nil {
+			s.sink.emit("error", "tftp", "tftp_failed", map[string]string{"error": serveErr.Error()})
+		}
 	}()
-	for index, conn := range s.udp[1:] {
+	for index, conn := range s.udp {
 		port := dhcpPorts[index]
 		s.wg.Add(1)
 		go func() {
@@ -101,9 +105,19 @@ func (s *server) stop(timeout time.Duration) error {
 		// Explicit stop also ends active boot downloads.
 		closeErr = s.http.Close()
 	}
+	tftpDone := make(chan struct{})
+	if s.tftp != nil {
+		go func() {
+			s.tftp.Shutdown()
+			close(tftpDone)
+		}()
+	} else {
+		close(tftpDone)
+	}
 	s.closeListeners()
 	done := make(chan struct{})
 	go func() {
+		<-tftpDone
 		s.wg.Wait()
 		close(done)
 	}()

@@ -7,7 +7,10 @@ tool (
 	golang.org/x/mobile/cmd/gomobile
 )
 
-require golang.org/x/net v0.59.0
+require (
+	github.com/pin/tftp/v3 v3.2.0
+	golang.org/x/net v0.59.0
+)
 
 require (
 	github.com/google/go-cmp v0.7.0 // indirect
