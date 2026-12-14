@@ -7,7 +7,7 @@
 
 ## 使用前提
 
-> 临时root工具 [GhostLock-App](https://github.com/YuKongA/ghostlock-app/blob/main/README_ZH.md) ， [DirtyFrag](https://github.com/mitschud/DirtyFrag)
+> 临时root工具 [LSPrivilege](https://github.com/LSPosed/LSPrivilege/blob/main/README_ZH.md) ， [DirtyFrag](https://github.com/mitschud/DirtyFrag)
 
 - Android 8.0 及以上，已在 Root 管理器中授权本应用使用 `su`。
 - PXE：手机和电脑接入同一局域网，网络允许设备互访；电脑支持网络启动。
