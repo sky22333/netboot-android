@@ -43,19 +43,19 @@
 
 ```
 #!ipxe
-sanboot https://example.com/firpe.iso
+sanboot http://example.com/firpe.iso
 ```
 
 4：支持`.img`格式的完整磁盘映像，需要明确指定为硬盘模式
 ```
 #!ipxe
-sanboot --drive 0x80 https://example.com/openwrt-combined.img
+sanboot --drive 0x80 http://example.com/openwrt-combined.img
 ```
 
 5：链式加载我提供的win11无人值守自动安装脚本
 ```
 #!ipxe
-chain https://cdn.jsdmirror.com/gh/sky22333/netboot@main/scripts/embed-wininst.ipxe
+chain http://cdn.jsdmirror.com/gh/sky22333/netboot@main/scripts/embed-wininst.ipxe
 ```
 
 6：更多用法请参考ipxe文档，本项目里提供的ipxe固件来自我的另一个仓库[netboot](https://github.com/sky22333/netboot/blob/main/.github/workflows/build-boot.yml)，可复现构建或自行修改。
