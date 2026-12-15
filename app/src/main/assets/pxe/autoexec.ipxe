@@ -5,9 +5,9 @@ set menu-timeout 600000
 # Official iPXE BIOS builds do not include HTTPS.
 set mirror-protocol https
 iseq ${platform} pcbios && set mirror-protocol http ||
-set public-mirror ${mirror-protocol}://mirrors.cernet.edu.cn
+set public-mirror ${mirror-protocol}://mirrors.nju.edu.cn
 
-set debian-mirror-host mirrors.cernet.edu.cn
+set debian-mirror-host mirrors.nju.edu.cn
 set debian-mirror-dir /debian
 set debian-security-path /debian-security
 set debian-release trixie
