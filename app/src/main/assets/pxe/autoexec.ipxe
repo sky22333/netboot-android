@@ -1,4 +1,5 @@
 #!ipxe
+
 isset ${net0/ip} || dhcp || goto failed
 set menu-timeout 600000
 # Official iPXE BIOS builds do not include HTTPS.
@@ -25,7 +26,7 @@ item --gap -- Tools
 item show_info Show Boot Information
 item shell iPXE Shell
 item exit Exit and Boot Local Disk
-choose --timeout ${menu-timeout} --default public_alpine selected || goto exit
+choose --timeout ${menu-timeout} --default public_debian selected || goto exit
 goto ${selected}
 
 :public_debian
@@ -43,26 +44,28 @@ kernel ${debian-base}/linux \
     mirror/country=manual \
     mirror/http/hostname=${debian-mirror-host} \
     mirror/http/directory=${debian-mirror-dir} \
-    mirror/http/proxy= \
     apt-setup/services-select=security \
     apt-setup/security_host=${debian-mirror-host} \
     apt-setup/security_path=${debian-security-path} \
-    language=zh_CN \
-    country=CN \
     locale=zh_CN.UTF-8 \
     keymap=us \
+    time/zone=Asia/Shanghai \
     hostname=debian \
-    domain= \
     passwd/root-login=true \
     passwd/make-user=false \
     partman-auto/method=regular \
     partman-auto/choose_recipe=atomic \
+    partman-partitioning/confirm_write_new_label=true \
+    partman/choose_partition=finish \
+    partman/confirm=true \
+    partman/confirm_nooverwrite=true \
+    grub-installer/bootdev=default \
     pkgsel/run_tasksel=false \
     pkgsel/include=openssh-server,curl,wget,sudo \
     pkgsel/upgrade=none \
-    popularity-contest/participate=false \
     openssh-server:openssh-server/permit-root-login=false \
-    openssh-server:openssh-server/password-authentication=true
+    openssh-server:openssh-server/password-authentication=true \
+    finish-install/reboot_in_progress=note
 
 initrd ${debian-base}/initrd.gz
 boot || goto failed
