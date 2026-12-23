@@ -1,0 +1,67 @@
+name: Fork checks
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit to check
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  NDK_VERSION: 28.2.13676358
+  GOMODULE_COMMIT: 8b95e45f8d3e
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core-go/go.mod
+          cache-dependency-path: core-go/go.sum
+
+      - name: gofmt and go vet
+        working-directory: core-go
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt required for: $unformatted"
+            exit 1
+          fi
+          go vet ./...
+
+      - name: go test -race
+        working-directory: core-go
+        run: go test -race ./...
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install pinned NDK
+        run: echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Unit tests and static analysis
+        run: bash ./gradlew testDebugUnitTest lintRelease --stacktrace
