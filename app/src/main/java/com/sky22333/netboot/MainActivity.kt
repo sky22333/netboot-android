@@ -1088,6 +1088,7 @@ private fun logEventTitle(code: String): String = stringResource(
         "boot_file_unsupported" -> R.string.log_dhcp_boot_file_unsupported
         "dhcp_response_failed" -> R.string.log_dhcp_failed
         "request_rejected" -> R.string.log_request_rejected
+        "offer_taken_by_other_server" -> R.string.log_dhcp_offer_taken
         "file_unavailable" -> R.string.log_file_unavailable
         "transfer_started" -> R.string.log_transfer_started
         "transfer_timeout" -> R.string.log_transfer_timeout
@@ -1096,6 +1097,7 @@ private fun logEventTitle(code: String): String = stringResource(
         "transfer_peer_stopped" -> R.string.log_transfer_peer_stopped
         "file_served" -> R.string.log_transfer_completed
         "http_request" -> R.string.log_http_request
+        "iso_boot_image" -> R.string.log_iso_boot_image
         "operation_failed" -> R.string.log_operation_failed
         "usb_restored" -> R.string.log_usb_restored
         "usb_restore_failed" -> R.string.log_usb_restore_failed
@@ -1113,6 +1115,7 @@ private fun logEventDetail(code: String, values: Map<String, String>): String = 
     "http_request" -> listOfNotNull(
         values["client"], listOfNotNull(values["method"], values["path"]).joinToString(" ").takeIf(String::isNotBlank),
         values["status"], values["bytes"]?.toLongOrNull()?.let(::formatBytes), values["duration"]?.let { "${it}ms" },
+        values["idleMs"]?.let { "${it}ms" },
         values["range"]?.takeIf(String::isNotBlank),
     ).joinToString(" · ")
     "usb_restore_failed" -> values["steps"].orEmpty()

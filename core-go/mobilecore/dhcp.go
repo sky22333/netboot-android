@@ -249,7 +249,13 @@ func buildDHCPResponse(request []byte, cfg config, pool *leasePool, port string,
 		case bootQuery && (ciaddr.Equal(net.IPv4zero) || requested != nil):
 			reason = "invalid_boot_request"
 		case bootQuery && selected != nil && !selected.Equal(serverIP):
-			return nil, nil // A request for another server is not ours to answer.
+			// A boot request for another server is not ours to answer, but
+			// the user has to see it: another PXE server in the network
+			// has won the client.
+			sink.emit("warning", "dhcp", "offer_taken_by_other_server", map[string]string{
+				"client": mac, "port": port, "selected": selected.String(),
+			})
+			return nil, nil
 		case bootItem != nil && binary.BigEndian.Uint16(bootItem[:2]) != 0:
 			reason = "unsupported_boot_type"
 		case bootItem != nil && binary.BigEndian.Uint16(bootItem[2:]) != 0:
@@ -282,6 +288,11 @@ func buildDHCPResponse(request []byte, cfg config, pool *leasePool, port string,
 			if message == 3 {
 				pool.withdrawOffer(client)
 			}
+			// In this mode the phone hands out the addresses itself, so a
+			// client that picked another server did not pick this phone.
+			sink.emit("warning", "dhcp", "offer_taken_by_other_server", map[string]string{
+				"client": mac, "port": port, "selected": selected.String(),
+			})
 			return nil, nil
 		}
 		switch message {

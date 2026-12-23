@@ -93,6 +93,8 @@
     <string name="log_dhcp_failed">Boot response failed</string>
     <string name="log_dhcp_boot_file_unsupported">No bundled boot file for this architecture</string>
     <string name="log_request_rejected">Request rejected</string>
+    <string name="log_dhcp_offer_taken">Another PXE server won the client</string>
+    <string name="log_iso_boot_image">ISO boot record analysed</string>
     <string name="log_file_unavailable">File unavailable</string>
     <string name="log_transfer_started">Transfer started</string>
     <string name="log_transfer_timeout">Transfer timed out</string>

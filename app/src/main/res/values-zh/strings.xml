@@ -93,6 +93,8 @@
     <string name="log_dhcp_failed">启动响应发送失败</string>
     <string name="log_dhcp_boot_file_unsupported">该架构没有内置启动文件</string>
     <string name="log_request_rejected">请求已拒绝</string>
+    <string name="log_dhcp_offer_taken">客户端选择了另一台 PXE 服务器</string>
+    <string name="log_iso_boot_image">已分析 ISO 引导记录</string>
     <string name="log_file_unavailable">文件不可用</string>
     <string name="log_transfer_started">开始传输</string>
     <string name="log_transfer_timeout">传输超时</string>
